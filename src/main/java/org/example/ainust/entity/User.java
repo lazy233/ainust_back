@@ -17,6 +17,7 @@ public class User {
     private String avatar;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Boolean deleted;  // 是否删除：false未删除，true已删除（软删除）
     
     // 构造函数
     public User() {}
@@ -77,5 +78,21 @@ public class User {
     }
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }   
+    }
+    
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+    
+    public Boolean getDeleted() {
+        return deleted;
+    }
+    
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
+    }
 }

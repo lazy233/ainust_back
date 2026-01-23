@@ -28,4 +28,43 @@
         FROM organizations
         WHERE id = #{id}
     </select>
+    
+    <!-- 插入新组织 -->
+    <insert id="insert" parameterType="Organization">
+        INSERT INTO organizations (
+            id, name, description
+        ) VALUES (
+            #{id}, #{name}, #{description}
+        )
+    </insert>
+    
+    <!-- 根据ID更新组织信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="Organization">
+        UPDATE organizations
+        SET 
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除组织 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM organizations
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 检查组织名称是否已存在 -->
+    <select id="existsByName" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM organizations
+        WHERE name = #{name}
+    </select>
+    
+    <!-- 检查组织名称是否已存在（排除指定ID，用于更新时验证） -->
+    <select id="existsByNameExcludeId" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM organizations
+        WHERE name = #{name} AND id != #{excludeId}
+    </select>
 </mapper>

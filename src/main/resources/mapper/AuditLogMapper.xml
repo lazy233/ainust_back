@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.AuditLogMapper">
+    
+    <!-- 结果映射：将数据库字段映射到实体类属性 -->
+    <resultMap id="AuditLogResultMap" type="AuditLog">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="action" column="action"/>
+        <result property="resource" column="resource"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="details" column="details"/>
+        <result property="timestamp" column="timestamp"/>
+    </resultMap>
+    
+    <!-- 插入操作日志 -->
+    <insert id="insert" parameterType="AuditLog">
+        INSERT INTO audit_logs (
+            id, user_id, user_name, action, resource, 
+            resource_id, details, timestamp
+        ) VALUES (
+            #{id}, #{userId}, #{userName}, #{action}, #{resource},
+            #{resourceId}, #{details}, #{timestamp}
+        )
+    </insert>
+
+<!-- 
+    1. 先定义一个可复用的 SQL 片段（查询条件）
+    使用 <sql> 标签定义，<where> 标签自动处理 WHERE 关键字
+-->
+<sql id="queryCondition">
+    <where>
+        <!-- 如果 userId 不为空，添加筛选条件 -->
+        <if test="userId != null and userId != ''">
+            AND user_id = #{userId}
+        </if>
+        <!-- action 筛选 -->
+        <if test="action != null and action != ''">
+            AND action = #{action}
+        </if>
+        <!-- resource 筛选 -->
+        <if test="resource != null and resource != ''">
+            AND resource = #{resource}
+        </if>
+        <!-- 开始时间筛选（注意：使用 &gt;= 表示 >=，因为 XML 中 < 是特殊字符） -->
+        <if test="startTime != null">
+            AND timestamp &gt;= #{startTime}
+        </if>
+        <!-- 结束时间筛选（&lt;= 表示 <=） -->
+        <if test="endTime != null">
+            AND timestamp &lt;= #{endTime}
+        </if>
+    </where>
+</sql>
+
+<!-- 
+    2. 分页查询日志列表
+    使用 <include> 标签引用上面的 SQL 片段
+-->
+<select id="selectByCondition" parameterType="org.example.ainust.dto.AuditLogQueryRequest" resultMap="AuditLogResultMap">
+    SELECT 
+        id, user_id, user_name, action, resource,
+        resource_id, details, timestamp
+    FROM audit_logs
+    <!-- 引用查询条件 SQL 片段 -->
+    <include refid="queryCondition"/>
+    <!-- 按时间倒序排列（最新的在前） -->
+    ORDER BY timestamp DESC
+    <!-- 分页：LIMIT offset, pageSize -->
+    LIMIT #{offset}, #{pageSize}
+</select>
+
+<!-- 
+    3. 统计符合条件的总记录数
+    使用相同的查询条件
+-->
+<select id="countByCondition" parameterType="org.example.ainust.dto.AuditLogQueryRequest" resultType="Long">
+    SELECT COUNT(*)
+    FROM audit_logs
+    <!-- 引用相同的查询条件 SQL 片段 -->
+    <include refid="queryCondition"/>
+</select>
+
+</mapper>

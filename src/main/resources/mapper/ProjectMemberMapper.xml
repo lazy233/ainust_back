@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.ProjectMemberMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="ProjectMemberResultMap" type="ProjectMember">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="role" column="role"/>
+        <result property="joinedAt" column="joined_at"/>
+    </resultMap>
+    
+    <!-- 根据项目ID查询项目成员列表（连表查询 users 表获取用户名称） -->
+    <select id="selectByProjectId" resultMap="ProjectMemberResultMap">
+        SELECT 
+            pm.id,
+            pm.project_id,
+            pm.user_id,
+            u.name AS user_name,
+            pm.role,
+            pm.joined_at
+        FROM project_members pm
+        INNER JOIN users u ON pm.user_id COLLATE utf8mb4_0900_ai_ci = u.id COLLATE utf8mb4_0900_ai_ci
+        WHERE pm.project_id = #{projectId}
+        ORDER BY pm.joined_at DESC
+    </select>
+    
+    <!-- 根据用户ID查询项目成员列表 -->
+    <select id="selectByUserId" resultMap="ProjectMemberResultMap">
+        SELECT 
+            id, project_id, user_id, role, joined_at
+        FROM project_members
+        WHERE user_id = #{userId}
+        ORDER BY joined_at DESC
+    </select>
+    
+    <!-- 根据项目ID和用户ID查询项目成员 -->
+    <select id="selectByProjectIdAndUserId" resultMap="ProjectMemberResultMap">
+        SELECT 
+            id, project_id, user_id, role, joined_at
+        FROM project_members
+        WHERE project_id = #{projectId} AND user_id = #{userId}
+    </select>
+    
+    <!-- 根据ID查询项目成员 -->
+    <select id="selectById" resultMap="ProjectMemberResultMap">
+        SELECT 
+            id, project_id, user_id, role, joined_at
+        FROM project_members
+        WHERE id = #{id}
+    </select>
+    
+    <!-- 插入新项目成员 -->
+    <insert id="insert" parameterType="ProjectMember">
+        INSERT INTO project_members (
+            id, project_id, user_id, role
+        ) VALUES (
+            #{id}, #{projectId}, #{userId}, #{role}
+        )
+    </insert>
+    
+    <!-- 根据ID更新项目成员信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="ProjectMember">
+        UPDATE project_members
+        SET 
+            <if test="projectId != null and projectId != ''">project_id = #{projectId},</if>
+            <if test="userId != null and userId != ''">user_id = #{userId},</if>
+            <if test="role != null">role = #{role},</if>
+            joined_at = joined_at
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除项目成员 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM project_members
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 根据项目ID删除所有项目成员 -->
+    <delete id="deleteByProjectId" parameterType="String">
+        DELETE FROM project_members
+        WHERE project_id = #{projectId}
+    </delete>
+    
+    <!-- 根据项目ID和用户ID删除项目成员 -->
+    <delete id="deleteByProjectIdAndUserId">
+        DELETE FROM project_members
+        WHERE project_id = #{projectId} AND user_id = #{userId}
+    </delete>
+    
+    <!-- 检查项目成员是否已存在（根据项目ID和用户ID） -->
+    <select id="existsByProjectIdAndUserId" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM project_members
+        WHERE project_id = #{projectId} AND user_id = #{userId}
+    </select>
+</mapper>

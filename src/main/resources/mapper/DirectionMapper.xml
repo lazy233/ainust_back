@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.DirectionMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="DirectionResultMap" type="org.example.ainust.entity.Direction">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="keywords" column="keywords"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <!-- 根据项目ID查询研究方向列表（通过 project_directions 关联查询） -->
+    <select id="selectByProjectId" resultMap="DirectionResultMap">
+        SELECT 
+            rd.id,
+            rd.name,
+            rd.keywords,
+            rd.created_at,
+            rd.updated_at
+        FROM research_directions rd
+        INNER JOIN project_directions pd ON rd.id COLLATE utf8mb4_0900_ai_ci = pd.direction_id COLLATE utf8mb4_0900_ai_ci
+        WHERE pd.project_id = #{projectId}
+        ORDER BY rd.created_at DESC
+    </select>
+    
+    <!-- 查询所有研究方向 -->
+    <select id="selectAll" resultMap="DirectionResultMap">
+        SELECT 
+            id,
+            name,
+            keywords,
+            created_at,
+            updated_at
+        FROM research_directions
+        ORDER BY created_at DESC
+    </select>
+    
+    <!-- 根据ID查询研究方向 -->
+    <select id="selectById" resultMap="DirectionResultMap">
+        SELECT 
+            id,
+            name,
+            keywords,
+            created_at,
+            updated_at
+        FROM research_directions
+        WHERE id = #{id}
+    </select>
+    
+    <!-- 根据名称查询研究方向 -->
+    <select id="selectByName" resultMap="DirectionResultMap">
+        SELECT 
+            id,
+            name,
+            keywords,
+            created_at,
+            updated_at
+        FROM research_directions
+        WHERE name = #{name}
+    </select>
+    
+    <!-- 插入新研究方向 -->
+    <insert id="insert" parameterType="org.example.ainust.entity.Direction">
+        INSERT INTO research_directions (
+            id,
+            name,
+            keywords
+        ) VALUES (
+            #{id},
+            #{name},
+            #{keywords}
+        )
+    </insert>
+    
+    <!-- 根据ID更新研究方向信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="org.example.ainust.entity.Direction">
+        UPDATE research_directions
+        SET 
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除研究方向 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM research_directions
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 检查研究方向名称是否已存在（用于创建时验证） -->
+    <select id="existsByName" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM research_directions
+        WHERE name = #{name}
+    </select>
+    
+    <!-- 检查研究方向名称是否已存在（排除指定ID，用于更新时验证） -->
+    <select id="existsByNameExcludeId" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM research_directions
+        WHERE name = #{name} AND id != #{excludeId}
+    </select>
+</mapper>

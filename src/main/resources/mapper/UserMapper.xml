@@ -15,36 +15,57 @@
         <result property="avatar" column="avatar"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
+        <result property="deleted" column="deleted"/>
     </resultMap>
-    
-    <!-- 根据邮箱查询用户 -->
+    <!-- 软删除用户：将 deleted 字段设置为 1 -->
+    <update id="delById" parameterType="String">
+        UPDATE users 
+        SET deleted = 1, updated_at = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+    <!-- 更新用户信息（只更新非空字段，排除已删除的用户） -->
+    <update id="upById" parameterType="User">
+        UPDATE users
+        SET 
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="email != null and email != ''">email = #{email},</if>
+            <if test="role != null and role != ''">role = #{role},</if>
+            <if test="organizationId != null and organizationId != ''">organization_id = #{organizationId},</if>
+            <if test="organizationName != null and organizationName != ''">organization_name = #{organizationName},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            updated_at = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 根据邮箱查询用户（排除已删除的用户） -->
     <select id="findByEmail" resultMap="UserResultMap">
         SELECT 
             id, name, email, password_hash, role, 
             organization_id, organization_name, avatar,
-            created_at, updated_at
+            created_at, updated_at, deleted
         FROM users
-        WHERE email = #{email}
+        WHERE email = #{email} AND (deleted = 0 OR deleted IS NULL)
     </select>
     
-    <!-- 根据邮箱和组织ID查询用户 -->
+    <!-- 根据邮箱和组织ID查询用户（排除已删除的用户） -->
     <select id="findByEmailAndOrganization" resultMap="UserResultMap">
         SELECT 
             id, name, email, password_hash, role, 
             organization_id, organization_name, avatar,
-            created_at, updated_at
+            created_at, updated_at, deleted
         FROM users
-        WHERE email = #{email} AND organization_id = #{organizationId}
+        WHERE email = #{email} AND organization_id = #{organizationId} 
+            AND (deleted = 0 OR deleted IS NULL)
     </select>
     
-    <!-- 根据ID查询用户 -->
+    <!-- 根据ID查询用户（排除已删除的用户） -->
     <select id="findById" resultMap="UserResultMap">
         SELECT 
             id, name, email, password_hash, role, 
             organization_id, organization_name, avatar,
-            created_at, updated_at
+            created_at, updated_at, deleted
         FROM users
-        WHERE id = #{id}
+        WHERE id = #{id} AND (deleted = 0 OR deleted IS NULL)
     </select>
     
     <!-- 插入新用户 -->
@@ -58,10 +79,53 @@
         )
     </insert>
     
-    <!-- 检查邮箱是否已存在 -->
+    <!-- 检查邮箱是否已存在（排除已删除的用户） -->
     <select id="existsByEmail" resultType="boolean">
         SELECT COUNT(*) > 0
         FROM users
-        WHERE email = #{email}
+        WHERE email = #{email} AND (deleted = 0 OR deleted IS NULL)
     </select>
+    <!-- 查询条件的 SQL 片段（可复用） -->
+    <sql id="userQueryCondition">
+        <where>
+            <!-- 排除已删除的用户（软删除过滤） -->
+            AND (deleted = 0 OR deleted IS NULL)
+            <!-- 角色筛选 -->
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <!-- 组织筛选 -->
+            <if test="organization != null and organization != ''">
+                AND organization_id = #{organization}
+            </if>
+            <!-- 邮箱筛选（模糊查询） -->
+            <if test="email != null and email != ''">
+                AND email LIKE CONCAT('%', #{email}, '%')
+            </if>
+        </where>
+    </sql>
+    
+    <!-- 分页查询用户列表（自动过滤已删除的用户） -->
+    <select id="findBypages" parameterType="org.example.ainust.dto.UserQueryRequst" resultMap="UserResultMap">
+        SELECT 
+            id, name, email, password_hash, role,
+            organization_id, organization_name, avatar,
+            created_at, updated_at, deleted
+        FROM users
+        <!-- 引用查询条件 SQL 片段（包含 deleted = 0 的过滤） -->
+        <include refid="userQueryCondition"/>
+        <!-- 按创建时间倒序排列（最新的在前） -->
+        ORDER BY created_at DESC
+        <!-- 分页：LIMIT offset, pageSize -->
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <!-- 统计符合条件的用户总数 -->
+    <select id="countByPages" parameterType="org.example.ainust.dto.UserQueryRequst" resultType="Long">
+        SELECT COUNT(*)
+        FROM users
+        <!-- 引用相同的查询条件 SQL 片段 -->
+        <include refid="userQueryCondition"/>
+    </select>
+
 </mapper>

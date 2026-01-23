@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.ProjectDirectionMapper">
+    
+    <!-- 插入项目研究方向关联 -->
+    <insert id="insert">
+        INSERT INTO project_directions (
+            id, project_id, direction_id
+        ) VALUES (
+            #{id}, #{projectId}, #{directionId}
+        )
+    </insert>
+    
+    <!-- 根据项目ID删除所有研究方向关联 -->
+    <delete id="deleteByProjectId" parameterType="String">
+        DELETE FROM project_directions
+        WHERE project_id = #{projectId}
+    </delete>
+    
+    <!-- 根据项目ID和研究方向ID删除关联 -->
+    <delete id="deleteByProjectIdAndDirectionId">
+        DELETE FROM project_directions
+        WHERE project_id = #{projectId} AND direction_id = #{directionId}
+    </delete>
+</mapper>

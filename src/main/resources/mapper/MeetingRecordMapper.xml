@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.MeetingRecordMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="MeetingRecordResultMap" type="org.example.ainust.entity.MeetingRecord">
+        <id property="id" column="id"/>
+        <result property="meetingId" column="meeting_id"/>
+        <result property="type" column="type"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="presenterId" column="presenter_id"/>
+        <result property="presenterName" column="presenter_name"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="paperId" column="paper_id"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <!-- 根据组会ID查询会议记录列表（连表查询 users 和 projects 表获取名称） -->
+    <select id="selectByMeetingId" resultMap="MeetingRecordResultMap">
+        SELECT 
+            mr.id,
+            mr.meeting_id,
+            mr.type,
+            mr.title,
+            mr.content,
+            mr.presenter_id,
+            presenter.name AS presenter_name,
+            mr.project_id,
+            p.name AS project_name,
+            mr.paper_id,
+            mr.created_by,
+            mr.created_at,
+            mr.updated_at
+        FROM meeting_records mr
+        LEFT JOIN users presenter ON mr.presenter_id = presenter.id
+        LEFT JOIN projects p ON mr.project_id = p.id
+        WHERE mr.meeting_id = #{meetingId}
+        ORDER BY mr.created_at ASC
+    </select>
+    
+    <!-- 根据ID查询会议记录（连表查询 users 和 projects 表获取名称） -->
+    <select id="selectById" resultMap="MeetingRecordResultMap">
+        SELECT 
+            mr.id,
+            mr.meeting_id,
+            mr.type,
+            mr.title,
+            mr.content,
+            mr.presenter_id,
+            presenter.name AS presenter_name,
+            mr.project_id,
+            p.name AS project_name,
+            mr.paper_id,
+            mr.created_by,
+            mr.created_at,
+            mr.updated_at
+        FROM meeting_records mr
+        LEFT JOIN users presenter ON mr.presenter_id = presenter.id
+        LEFT JOIN projects p ON mr.project_id = p.id
+        WHERE mr.id = #{id}
+    </select>
+    
+    <!-- 插入新会议记录 -->
+    <insert id="insert" parameterType="org.example.ainust.entity.MeetingRecord">
+        INSERT INTO meeting_records (
+            id,
+            meeting_id,
+            type,
+            title,
+            content,
+            presenter_id,
+            presenter_name,
+            project_id,
+            project_name,
+            paper_id,
+            created_by
+        ) VALUES (
+            #{id},
+            #{meetingId},
+            #{type},
+            #{title},
+            #{content},
+            #{presenterId},
+            #{presenterName},
+            #{projectId},
+            #{projectName},
+            #{paperId},
+            #{createdBy}
+        )
+    </insert>
+    
+    <!-- 根据ID更新会议记录信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="org.example.ainust.entity.MeetingRecord">
+        UPDATE meeting_records
+        <set>
+            <if test="type != null and type != ''">type = #{type},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null and content != ''">content = #{content},</if>
+            <if test="presenterId != null">presenter_id = #{presenterId},</if>
+            <if test="presenterName != null">presenter_name = #{presenterName},</if>
+            <if test="projectId != null">project_id = #{projectId},</if>
+            <if test="projectName != null">project_name = #{projectName},</if>
+            <if test="paperId != null">paper_id = #{paperId},</if>
+            updated_at = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除会议记录 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM meeting_records
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 根据组会ID删除所有会议记录 -->
+    <delete id="deleteByMeetingId" parameterType="String">
+        DELETE FROM meeting_records
+        WHERE meeting_id = #{meetingId}
+    </delete>
+</mapper>

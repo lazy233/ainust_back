@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.ProjectMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="ProjectResultMap" type="Project">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <!-- 查询所有项目 -->
+    <select id="selectAll" resultMap="ProjectResultMap">
+        SELECT 
+            id, name, description, status, created_by, 
+            created_at, updated_at
+        FROM projects
+        ORDER BY created_at DESC
+    </select>
+    
+    <!-- 根据ID查询项目 -->
+    <select id="selectById" resultMap="ProjectResultMap">
+        SELECT 
+            id, name, description, status, created_by, 
+            created_at, updated_at
+        FROM projects
+        WHERE id = #{id}
+    </select>
+    
+    <!-- 根据创建者ID查询项目列表 -->
+    <select id="selectByCreatedBy" resultMap="ProjectResultMap">
+        SELECT 
+            id, name, description, status, created_by, 
+            created_at, updated_at
+        FROM projects
+        WHERE created_by = #{createdBy}
+        ORDER BY created_at DESC
+    </select>
+    
+    <!-- 根据状态查询项目列表 -->
+    <select id="selectByStatus" resultMap="ProjectResultMap">
+        SELECT 
+            id, name, description, status, created_by, 
+            created_at, updated_at
+        FROM projects
+        WHERE status = #{status}
+        ORDER BY created_at DESC
+    </select>
+    
+    <!-- 插入新项目 -->
+    <insert id="insert" parameterType="Project">
+        INSERT INTO projects (
+            id, name, description, status, created_by
+        ) VALUES (
+            #{id}, #{name}, #{description}, 
+            #{status}, #{createdBy}
+        )
+    </insert>
+    
+    <!-- 根据ID更新项目信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="Project">
+        UPDATE projects
+        SET 
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除项目 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM projects
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 检查项目名称是否已存在 -->
+    <select id="existsByName" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM projects
+        WHERE name = #{name}
+    </select>
+    
+    <!-- 检查项目名称是否已存在（排除指定ID，用于更新时验证） -->
+    <select id="existsByNameExcludeId" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM projects
+        WHERE name = #{name} AND id != #{excludeId}
+    </select>
+    
+    <!-- 分页查询项目列表（支持多条件筛选） -->
+    <select id="findBypages" parameterType="org.example.ainust.dto.ProjectQueryRequest" resultMap="ProjectResultMap">
+        SELECT 
+            id, name, description, status, created_by, 
+            created_at, updated_at
+        FROM projects
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="createdBy != null and createdBy != ''">
+                AND created_by = #{createdBy}
+            </if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    
+    <!-- 统计符合条件的项目总数（用于分页） -->
+    <select id="countByPages" parameterType="org.example.ainust.dto.ProjectQueryRequest" resultType="Long">
+        SELECT COUNT(*)
+        FROM projects
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="createdBy != null and createdBy != ''">
+                AND created_by = #{createdBy}
+            </if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+</mapper>

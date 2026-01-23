@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.ProjectWeeklyReportMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="ProjectWeeklyReportResultMap" type="org.example.ainust.entity.ProjectWeeklyReport">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="week" column="week"/>
+        <result property="progress" column="progress"/>
+        <result property="results" column="results"/>
+        <result property="risks" column="risks"/>
+        <result property="nextWeekPlan" column="next_week_plan"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdByName" column="created_by_name"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <!-- 根据项目ID查询周报列表（连表查询 users 表获取创建者名称） -->
+    <select id="selectByProjectId" resultMap="ProjectWeeklyReportResultMap">
+        SELECT 
+            pwr.id,
+            pwr.project_id,
+            pwr.project_name,
+            pwr.week,
+            pwr.progress,
+            pwr.results,
+            pwr.risks,
+            pwr.next_week_plan,
+            pwr.created_by,
+            u.name AS created_by_name,
+            pwr.created_at,
+            pwr.updated_at
+        FROM project_weekly_reports pwr
+        LEFT JOIN users u ON pwr.created_by = u.id
+        WHERE pwr.project_id = #{projectId}
+        ORDER BY pwr.week DESC, pwr.created_at DESC
+    </select>
+    
+    <!-- 根据ID查询周报（连表查询 users 表获取创建者名称） -->
+    <select id="selectById" resultMap="ProjectWeeklyReportResultMap">
+        SELECT 
+            pwr.id,
+            pwr.project_id,
+            pwr.project_name,
+            pwr.week,
+            pwr.progress,
+            pwr.results,
+            pwr.risks,
+            pwr.next_week_plan,
+            pwr.created_by,
+            u.name AS created_by_name,
+            pwr.created_at,
+            pwr.updated_at
+        FROM project_weekly_reports pwr
+        LEFT JOIN users u ON pwr.created_by = u.id
+        WHERE pwr.id = #{id}
+    </select>
+    
+    <!-- 根据项目ID和周次查询周报（连表查询 users 表获取创建者名称） -->
+    <select id="selectByProjectIdAndWeek" resultMap="ProjectWeeklyReportResultMap">
+        SELECT 
+            pwr.id,
+            pwr.project_id,
+            pwr.project_name,
+            pwr.week,
+            pwr.progress,
+            pwr.results,
+            pwr.risks,
+            pwr.next_week_plan,
+            pwr.created_by,
+            u.name AS created_by_name,
+            pwr.created_at,
+            pwr.updated_at
+        FROM project_weekly_reports pwr
+        LEFT JOIN users u ON pwr.created_by = u.id
+        WHERE pwr.project_id = #{projectId} AND pwr.week = #{week}
+    </select>
+    
+    <!-- 插入新周报 -->
+    <insert id="insert" parameterType="org.example.ainust.entity.ProjectWeeklyReport">
+        INSERT INTO project_weekly_reports (
+            id,
+            project_id,
+            project_name,
+            week,
+            progress,
+            results,
+            risks,
+            next_week_plan,
+            created_by
+        ) VALUES (
+            #{id},
+            #{projectId},
+            #{projectName},
+            #{week},
+            #{progress},
+            #{results},
+            #{risks},
+            #{nextWeekPlan},
+            #{createdBy}
+        )
+    </insert>
+    
+    <!-- 根据ID更新周报信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="org.example.ainust.entity.ProjectWeeklyReport">
+        UPDATE project_weekly_reports
+        <set>
+            <if test="week != null and week != ''">week = #{week},</if>
+            <if test="progress != null">progress = #{progress},</if>
+            <if test="results != null">results = #{results},</if>
+            <if test="risks != null">risks = #{risks},</if>
+            <if test="nextWeekPlan != null">next_week_plan = #{nextWeekPlan},</if>
+            <if test="projectName != null">project_name = #{projectName},</if>
+            updated_at = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除周报 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM project_weekly_reports
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 根据项目ID删除所有周报 -->
+    <delete id="deleteByProjectId" parameterType="String">
+        DELETE FROM project_weekly_reports
+        WHERE project_id = #{projectId}
+    </delete>
+    
+    <!-- 检查项目在指定周次是否已有周报 -->
+    <select id="existsByProjectIdAndWeek" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM project_weekly_reports
+        WHERE project_id = #{projectId}
+          AND week = #{week}
+    </select>
+</mapper>

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.ainust.mapper.MeetingMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="MeetingResultMap" type="org.example.ainust.entity.Meeting">
+        <id property="id" column="id"/>
+        <result property="date" column="date"/>
+        <result property="week" column="week"/>
+        <result property="title" column="title"/>
+        <result property="summary" column="summary"/>
+        <result property="notes" column="notes"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdByName" column="created_by_name"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    
+    <!-- 分页查询组会列表（支持多条件筛选） -->
+    <select id="findByPages" parameterType="org.example.ainust.dto.MeetingQueryRequest" resultMap="MeetingResultMap">
+        SELECT 
+            m.id,
+            m.date,
+            m.week,
+            m.title,
+            m.summary,
+            m.notes,
+            m.created_by,
+            u.name AS created_by_name,
+            m.created_at,
+            m.updated_at
+        FROM meetings m
+        LEFT JOIN users u ON m.created_by = u.id
+        <where>
+            <if test="week != null and week != ''">
+                AND m.week = #{week}
+            </if>
+            <if test="title != null and title != ''">
+                AND m.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="startDate != null">
+                AND m.date >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND m.date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY m.date DESC, m.created_at DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    
+    <!-- 统计符合条件的组会总数（用于分页） -->
+    <select id="countByPages" parameterType="org.example.ainust.dto.MeetingQueryRequest" resultType="Long">
+        SELECT COUNT(*)
+        FROM meetings m
+        <where>
+            <if test="week != null and week != ''">
+                AND m.week = #{week}
+            </if>
+            <if test="title != null and title != ''">
+                AND m.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="startDate != null">
+                AND m.date >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND m.date &lt;= #{endDate}
+            </if>
+        </where>
+    </select>
+    
+    <!-- 根据ID查询组会（连表查询 users 表获取创建者名称） -->
+    <select id="selectById" resultMap="MeetingResultMap">
+        SELECT 
+            m.id,
+            m.date,
+            m.week,
+            m.title,
+            m.summary,
+            m.notes,
+            m.created_by,
+            u.name AS created_by_name,
+            m.created_at,
+            m.updated_at
+        FROM meetings m
+        LEFT JOIN users u ON m.created_by = u.id
+        WHERE m.id = #{id}
+    </select>
+    
+    <!-- 插入新组会 -->
+    <insert id="insert" parameterType="org.example.ainust.entity.Meeting">
+        INSERT INTO meetings (
+            id,
+            date,
+            week,
+            title,
+            summary,
+            notes,
+            created_by,
+            created_by_name
+        ) VALUES (
+            #{id},
+            #{date},
+            #{week},
+            #{title},
+            #{summary},
+            #{notes},
+            #{createdBy},
+            #{createdByName}
+        )
+    </insert>
+    
+    <!-- 根据ID更新组会信息（动态更新，只更新非空字段） -->
+    <update id="updateById" parameterType="org.example.ainust.entity.Meeting">
+        UPDATE meetings
+        <set>
+            <if test="date != null">date = #{date},</if>
+            <if test="week != null and week != ''">week = #{week},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="notes != null">notes = #{notes},</if>
+            updated_at = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID删除组会 -->
+    <delete id="deleteById" parameterType="String">
+        DELETE FROM meetings
+        WHERE id = #{id}
+    </delete>
+    
+    <!-- 根据组会ID查询关联的项目ID列表 -->
+    <select id="selectProjectIdsByMeetingId" resultType="String">
+        SELECT project_id
+        FROM meeting_projects
+        WHERE meeting_id = #{meetingId}
+        ORDER BY created_at ASC
+    </select>
+    
+    <!-- 插入组会关联项目 -->
+    <insert id="insertMeetingProject">
+        INSERT INTO meeting_projects (
+            id,
+            meeting_id,
+            project_id
+        ) VALUES (
+            #{id},
+            #{meetingId},
+            #{projectId}
+        )
+    </insert>
+    
+    <!-- 根据组会ID删除所有关联项目 -->
+    <delete id="deleteMeetingProjectsByMeetingId" parameterType="String">
+        DELETE FROM meeting_projects
+        WHERE meeting_id = #{meetingId}
+    </delete>
+</mapper>
